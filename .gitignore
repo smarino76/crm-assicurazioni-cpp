@@ -1,0 +1,5 @@
+# Eseguibili e file oggetto
+crm
+crm.exe
+*.o
+*.obj

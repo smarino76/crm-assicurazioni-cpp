@@ -1,0 +1,242 @@
+// CRM di console per l'impresa ficticia "Assicurazioni Protetti e Sicuri".
+// Progetto del corso "Programmazione ad alte prestazioni con C++".
+//
+// Gestisce clienti, polizze (auto, casa, vita) e sinistri da menu testuale,
+// con salvataggio e caricamento su file CSV.
+
+#include <iostream>
+#include <string>
+#include <limits>
+#include "CRM.h"
+
+// ---------- Lettura input con controlli ----------
+
+// Legge un intero: se l'utente scrive altro, chiede di nuovo.
+int leggiIntero(const std::string& messaggio) {
+    int valore;
+    while (true) {
+        std::cout << messaggio;
+        if (std::cin >> valore) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            return valore;
+        }
+        std::cout << "Errore: inserire un numero intero.\n";
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+}
+
+// Legge un numero decimale non negativo (premi e importi).
+double leggiImporto(const std::string& messaggio) {
+    double valore;
+    while (true) {
+        std::cout << messaggio;
+        if (std::cin >> valore && valore >= 0) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            return valore;
+        }
+        std::cout << "Errore: inserire un importo valido (numero >= 0).\n";
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+}
+
+// Legge una riga di testo non vuota (puo' contenere spazi).
+std::string leggiTesto(const std::string& messaggio) {
+    std::string testo;
+    while (true) {
+        std::cout << messaggio;
+        std::getline(std::cin, testo);
+        if (!testo.empty()) return testo;
+        std::cout << "Errore: il campo non puo' essere vuoto.\n";
+    }
+}
+
+// Legge una data in formato AAAA-MM-GG (controllo semplice di formato).
+std::string leggiData(const std::string& messaggio) {
+    while (true) {
+        std::string data = leggiTesto(messaggio);
+        if (data.size() == 10 && data[4] == '-' && data[7] == '-') {
+            return data;
+        }
+        std::cout << "Errore: formato data non valido, usare AAAA-MM-GG (es. 2026-01-15).\n";
+    }
+}
+
+StatoPolizza leggiStatoPolizza() {
+    while (true) {
+        std::cout << "Stato polizza: 1=attiva  2=scaduta  3=sospesa\n";
+        int scelta = leggiIntero("Scelta: ");
+        if (scelta == 1) return StatoPolizza::Attiva;
+        if (scelta == 2) return StatoPolizza::Scaduta;
+        if (scelta == 3) return StatoPolizza::Sospesa;
+        std::cout << "Errore: scelta non valida.\n";
+    }
+}
+
+StatoSinistro leggiStatoSinistro() {
+    while (true) {
+        std::cout << "Stato sinistro: 1=aperto  2=in valutazione  3=approvato"
+                     "  4=rifiutato  5=chiuso\n";
+        int scelta = leggiIntero("Scelta: ");
+        if (scelta == 1) return StatoSinistro::Aperto;
+        if (scelta == 2) return StatoSinistro::InValutazione;
+        if (scelta == 3) return StatoSinistro::Approvato;
+        if (scelta == 4) return StatoSinistro::Rifiutato;
+        if (scelta == 5) return StatoSinistro::Chiuso;
+        std::cout << "Errore: scelta non valida.\n";
+    }
+}
+
+// ---------- Operazioni del menu ----------
+
+void inserisciCliente(CRM& crm) {
+    int id = leggiIntero("ID cliente: ");
+    std::string nome = leggiTesto("Nome: ");
+    std::string cognome = leggiTesto("Cognome: ");
+    std::string cf = leggiTesto("Codice fiscale: ");
+    std::string email = leggiTesto("Email: ");
+    std::string telefono = leggiTesto("Telefono: ");
+    if (crm.aggiungiCliente(Cliente(id, nome, cognome, cf, email, telefono))) {
+        std::cout << "Cliente inserito.\n";
+    }
+}
+
+void inserisciPolizza(CRM& crm) {
+    int id = leggiIntero("ID polizza: ");
+    int idCliente = leggiIntero("ID cliente: ");
+    std::string tipo = leggiTesto("Tipo (auto/casa/vita): ");
+    std::string inizio = leggiData("Data inizio (AAAA-MM-GG): ");
+    std::string fine = leggiData("Data fine (AAAA-MM-GG): ");
+    double premioBase = leggiImporto("Premio base annuo (euro): ");
+    StatoPolizza stato = leggiStatoPolizza();
+
+    Polizza* polizza = nullptr;
+    if (tipo == "auto") {
+        std::string targa = leggiTesto("Targa: ");
+        polizza = new PolizzaAuto(id, idCliente, inizio, fine, premioBase, stato, targa);
+    } else if (tipo == "casa") {
+        std::string indirizzo = leggiTesto("Indirizzo immobile: ");
+        polizza = new PolizzaCasa(id, idCliente, inizio, fine, premioBase, stato, indirizzo);
+    } else if (tipo == "vita") {
+        std::string beneficiario = leggiTesto("Beneficiario: ");
+        polizza = new PolizzaVita(id, idCliente, inizio, fine, premioBase, stato, beneficiario);
+    } else {
+        std::cout << "Errore: tipo non valido, usare auto, casa o vita.\n";
+        return;
+    }
+
+    if (crm.aggiungiPolizza(polizza)) {
+        std::cout << "Polizza inserita. Premio annuo calcolato: "
+                  << polizza->calcolaPremio() << " euro.\n";
+    }
+}
+
+void inserisciSinistro(CRM& crm) {
+    int id = leggiIntero("ID sinistro: ");
+    int idPolizza = leggiIntero("ID polizza: ");
+    std::string data = leggiData("Data (AAAA-MM-GG): ");
+    std::string descrizione = leggiTesto("Descrizione: ");
+    double importo = leggiImporto("Importo richiesto (euro): ");
+    StatoSinistro stato = leggiStatoSinistro();
+    if (crm.aggiungiSinistro(Sinistro(id, idPolizza, data, descrizione, importo, stato))) {
+        std::cout << "Sinistro inserito.\n";
+    }
+}
+
+void stampaMenu() {
+    std::cout << "\n===== Assicurazioni Protetti e Sicuri - CRM =====\n";
+    std::cout << " 1. Inserisci cliente\n";
+    std::cout << " 2. Inserisci polizza\n";
+    std::cout << " 3. Inserisci sinistro\n";
+    std::cout << " 4. Elenco clienti\n";
+    std::cout << " 5. Elenco polizze\n";
+    std::cout << " 6. Elenco sinistri\n";
+    std::cout << " 7. Cerca cliente per cognome\n";
+    std::cout << " 8. Polizze di un cliente\n";
+    std::cout << " 9. Polizze per tipo\n";
+    std::cout << "10. Polizze per stato\n";
+    std::cout << "11. Polizze in scadenza entro una data\n";
+    std::cout << "12. Sinistri per stato\n";
+    std::cout << "13. Cambia stato polizza\n";
+    std::cout << "14. Cambia stato sinistro\n";
+    std::cout << "15. Report: clienti con polizze attive\n";
+    std::cout << "16. Report: sinistri aperti\n";
+    std::cout << "17. Report: totali\n";
+    std::cout << "18. Esporta CSV (clienti, polizze, sinistri)\n";
+    std::cout << "19. Importa CSV (clienti, polizze, sinistri)\n";
+    std::cout << " 0. Esci\n";
+}
+
+int main() {
+    CRM crm;
+    int scelta = -1;
+
+    while (scelta != 0) {
+        stampaMenu();
+        scelta = leggiIntero("Scelta: ");
+        std::cout << "\n";
+
+        switch (scelta) {
+            case 1: inserisciCliente(crm); break;
+            case 2: inserisciPolizza(crm); break;
+            case 3: inserisciSinistro(crm); break;
+            case 4: crm.stampaClienti(); break;
+            case 5: crm.stampaPolizze(); break;
+            case 6: crm.stampaSinistri(); break;
+            case 7: {
+                std::string cognome = leggiTesto("Cognome da cercare: ");
+                crm.cercaClientePerCognome(cognome);
+                break;
+            }
+            case 8: {
+                int id = leggiIntero("ID cliente: ");
+                crm.polizzeDiCliente(id);
+                break;
+            }
+            case 9: {
+                std::string tipo = leggiTesto("Tipo (auto/casa/vita): ");
+                crm.polizzePerTipo(tipo);
+                break;
+            }
+            case 10: crm.polizzePerStato(leggiStatoPolizza()); break;
+            case 11: {
+                std::string data = leggiData("Scadenza entro (AAAA-MM-GG): ");
+                crm.polizzeInScadenzaEntro(data);
+                break;
+            }
+            case 12: crm.sinistriPerStato(leggiStatoSinistro()); break;
+            case 13: {
+                int id = leggiIntero("ID polizza: ");
+                crm.cambiaStatoPolizza(id, leggiStatoPolizza());
+                break;
+            }
+            case 14: {
+                int id = leggiIntero("ID sinistro: ");
+                crm.cambiaStatoSinistro(id, leggiStatoSinistro());
+                break;
+            }
+            case 15: crm.reportClientiConPolizzeAttive(); break;
+            case 16: crm.reportSinistriAperti(); break;
+            case 17: crm.reportTotali(); break;
+            case 18:
+                crm.esportaClienti("data/clienti.csv");
+                crm.esportaPolizze("data/polizze.csv");
+                crm.esportaSinistri("data/sinistri.csv");
+                break;
+            case 19:
+                crm.importaClienti("data/clienti.csv");
+                crm.importaPolizze("data/polizze.csv");
+                crm.importaSinistri("data/sinistri.csv");
+                break;
+            case 0:
+                std::cout << "Arrivederci.\n";
+                break;
+            default:
+                std::cout << "Errore: scelta non valida, inserire un numero del menu.\n";
+                break;
+        }
+    }
+
+    return 0;
+}
