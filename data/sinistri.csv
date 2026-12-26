@@ -1,0 +1,4 @@
+id;id_polizza;data;descrizione;importo_richiesto;stato
+1001;101;2026-05-20;Tamponamento in citta, danno al paraurti;1200.00;aperto
+1002;102;2026-07-11;Perdita d'acqua in cucina;650.00;in valutazione
+1003;104;2025-01-05;Rottura del parabrezza;300.00;chiuso

@@ -1,0 +1,5 @@
+id;id_cliente;tipo;data_inizio;data_fine;premio_base;stato;dettaglio
+101;1;auto;2026-01-10;2027-01-10;500.00;attiva;AB123CD
+102;1;casa;2026-02-01;2027-02-01;300.00;attiva;Via Roma 10, Milano
+103;2;vita;2025-06-15;2026-06-15;800.00;attiva;Paolo Bianchi
+104;3;auto;2024-03-01;2025-03-01;450.00;scaduta;XY987ZW

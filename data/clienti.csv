@@ -1,0 +1,4 @@
+id;nome;cognome;codice_fiscale;email;telefono
+1;Mario;Rossi;RSSMRA80A01F205X;mario.rossi@example.it;3331234567
+2;Laura;Bianchi;BNCLRA85B02F205Y;laura.bianchi@example.it;3337654321
+3;Giuseppe;Verdi;VRDGPP75C03F205Z;giuseppe.verdi@example.it;3401112233
