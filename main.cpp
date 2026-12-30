@@ -170,6 +170,29 @@ void stampaMenu() {
 
 int main() {
     CRM crm;
+
+    // Caricamento automatico dei dati salvati in precedenza.
+    // Se un file manca o non e' leggibile si avvisa e si continua
+    // con i dati gia' caricati, senza terminare il programma.
+    if (crm.importaClienti("data/clienti.csv")) {
+        std::cout << "Clienti caricati da data/clienti.csv.\n";
+    } else {
+        std::cout << "Avviso: impossibile aprire data/clienti.csv; "
+                     "si continua senza i clienti salvati.\n";
+    }
+    if (crm.importaPolizze("data/polizze.csv")) {
+        std::cout << "Polizze caricate da data/polizze.csv.\n";
+    } else {
+        std::cout << "Avviso: impossibile aprire data/polizze.csv; "
+                     "si continua senza le polizze salvate.\n";
+    }
+    if (crm.importaSinistri("data/sinistri.csv")) {
+        std::cout << "Sinistri caricati da data/sinistri.csv.\n";
+    } else {
+        std::cout << "Avviso: impossibile aprire data/sinistri.csv; "
+                     "si continua senza i sinistri salvati.\n";
+    }
+
     int scelta = -1;
 
     while (scelta != 0) {
@@ -229,9 +252,25 @@ int main() {
                 crm.importaPolizze("data/polizze.csv");
                 crm.importaSinistri("data/sinistri.csv");
                 break;
-            case 0:
+            case 0: {
+                // Salvataggio automatico prima di uscire.
+                bool okClienti = crm.esportaClienti("data/clienti.csv");
+                bool okPolizze = crm.esportaPolizze("data/polizze.csv");
+                bool okSinistri = crm.esportaSinistri("data/sinistri.csv");
+                if (okClienti && okPolizze && okSinistri) {
+                    std::cout << "Dati salvati in data/clienti.csv, "
+                                 "data/polizze.csv e data/sinistri.csv.\n";
+                } else {
+                    if (!okClienti)
+                        std::cout << "Errore: impossibile salvare data/clienti.csv.\n";
+                    if (!okPolizze)
+                        std::cout << "Errore: impossibile salvare data/polizze.csv.\n";
+                    if (!okSinistri)
+                        std::cout << "Errore: impossibile salvare data/sinistri.csv.\n";
+                }
                 std::cout << "Arrivederci.\n";
                 break;
+            }
             default:
                 std::cout << "Errore: scelta non valida, inserire un numero del menu.\n";
                 break;
