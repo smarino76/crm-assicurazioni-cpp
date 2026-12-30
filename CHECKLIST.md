@@ -27,7 +27,7 @@ Correzione per la riconsegna del progetto CRM C++ di ProfessionAI.
   - [x] Codice organizzato in più file `.h`/`.cpp`
   - [x] Dati di esempio in `data/`
   - [x] Relazione del progetto
-  - [ ] Aggiornare la relazione con le decisioni, le funzionalità, le istruzioni e i limiti della versione corretta
+  - [x] Aggiornare la relazione con le decisioni, le funzionalità, le istruzioni e i limiti della versione corretta
 
 ## Osservazioni del tutor (27/12/2026, Non superato)
 
@@ -48,4 +48,4 @@ Correzione per la riconsegna del progetto CRM C++ di ProfessionAI.
 - [x] Blocco 3 — Appuntamento: nuova classe e gestione degli appuntamenti collegati a un cliente. **Completato.**
 - [x] Blocco 4 — Robustezza: validazione di input, date e CSV (errori senza terminare il programma). **Completato.**
 - [x] Blocco 5 — `std::unique_ptr`: sostituire la gestione manuale della memoria delle polizze. **Completato.**
-- [ ] Blocco 6 — Chiusura: aggiornare README e relazione, compilare senza warning e provare la checklist completa dal menu.
+- [x] Blocco 6 — Chiusura: aggiornare README e relazione, compilare senza warning e provare la checklist completa dal menu. **Completato.**

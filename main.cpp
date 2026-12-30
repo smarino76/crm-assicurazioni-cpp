@@ -312,8 +312,8 @@ void stampaMenu() {
     std::cout << "15. Report: clienti con polizze attive\n";
     std::cout << "16. Report: sinistri aperti\n";
     std::cout << "17. Report: totali\n";
-    std::cout << "18. Esporta CSV (clienti, polizze, sinistri)\n";
-    std::cout << "19. Importa CSV (clienti, polizze, sinistri)\n";
+    std::cout << "18. Esporta CSV (clienti, polizze, sinistri, appuntamenti)\n";
+    std::cout << "19. Importa CSV (clienti, polizze, sinistri, appuntamenti)\n";
     std::cout << "20. Modifica cliente\n";
     std::cout << "21. Elimina cliente\n";
     std::cout << "22. Inserisci appuntamento\n";
