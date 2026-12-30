@@ -14,6 +14,13 @@
 // collezione convivono PolizzaAuto, PolizzaCasa e PolizzaVita, e la chiamata
 // calcolaPremio() usa la versione giusta per ogni tipo (polimorfismo).
 // Le polizze sono create con new e liberate con delete nel distruttore.
+// Esito dell'eliminazione di un cliente, con motivo distinguibile.
+enum class EsitoEliminazioneCliente {
+    Eliminato,
+    NonEsiste,
+    HaPolizze
+};
+
 class CRM {
 private:
     std::vector<Cliente> clienti;
@@ -26,6 +33,14 @@ public:
 
     // --- Inserimento (restituisce false e spiega l'errore se non va bene) ---
     bool aggiungiCliente(const Cliente& cliente);
+    // Restituisce il cliente con l'ID indicato, oppure nullptr se non esiste.
+    const Cliente* trovaCliente(int id) const;
+    // Modifica nome, cognome, email e telefono; false se l'ID non esiste.
+    bool modificaCliente(int id, const std::string& nome, const std::string& cognome,
+                         const std::string& email, const std::string& telefono);
+    // Elimina il cliente solo se non ha polizze collegate; in numeroPolizze
+    // viene scritto quante polizze ha (0 se eliminato o inesistente).
+    EsitoEliminazioneCliente eliminaCliente(int id, int& numeroPolizze);
     bool aggiungiPolizza(Polizza* polizza);   // il CRM diventa proprietario del puntatore
     bool aggiungiSinistro(const Sinistro& sinistro);
 
@@ -40,7 +55,8 @@ public:
     void stampaSinistri() const;
 
     // --- Ricerca e filtri ---
-    void cercaClientePerCognome(const std::string& cognome) const;
+    // Ricerca per nome o cognome, senza distinguere maiuscole e minuscole.
+    void cercaClientePerNomeOCognome(const std::string& testo) const;
     void polizzeDiCliente(int idCliente) const;
     void polizzePerTipo(const std::string& tipo) const;
     void polizzePerStato(StatoPolizza stato) const;

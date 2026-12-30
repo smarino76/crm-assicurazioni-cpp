@@ -144,6 +144,64 @@ void inserisciSinistro(CRM& crm) {
     }
 }
 
+// Legge un nuovo valore per un campo: se l'utente lascia vuoto,
+// viene mantenuto il valore attuale mostrato tra parentesi quadre.
+std::string leggiValoreOpzionale(const std::string& campo, const std::string& attuale) {
+    std::string testo;
+    std::cout << campo << " [" << attuale << "]: ";
+    std::getline(std::cin, testo);
+    return testo.empty() ? attuale : testo;
+}
+
+void modificaClienteDaMenu(CRM& crm) {
+    int id = leggiIntero("ID del cliente da modificare: ");
+    const Cliente* cliente = crm.trovaCliente(id);
+    if (cliente == nullptr) {
+        std::cout << "Nessun cliente con ID " << id << ".\n";
+        return;
+    }
+    std::cout << "Dati attuali:\n";
+    cliente->stampa();
+    std::cout << "Inserisci i nuovi dati (invio per mantenere il valore attuale). "
+                 "ID e codice fiscale non si modificano.\n";
+    std::string nome = leggiValoreOpzionale("Nome", cliente->getNome());
+    std::string cognome = leggiValoreOpzionale("Cognome", cliente->getCognome());
+    std::string email = leggiValoreOpzionale("Email", cliente->getEmail());
+    std::string telefono = leggiValoreOpzionale("Telefono", cliente->getTelefono());
+    if (crm.modificaCliente(id, nome, cognome, email, telefono)) {
+        std::cout << "Cliente aggiornato:\n";
+        crm.trovaCliente(id)->stampa();
+    } else {
+        std::cout << "Nessun cliente con ID " << id << ".\n";
+    }
+}
+
+void eliminaClienteDaMenu(CRM& crm) {
+    int id = leggiIntero("ID del cliente da eliminare: ");
+    const Cliente* cliente = crm.trovaCliente(id);
+    if (cliente == nullptr) {
+        std::cout << "Nessun cliente con ID " << id << ".\n";
+        return;
+    }
+    std::cout << "Cliente da eliminare:\n";
+    cliente->stampa();
+    std::string conferma = leggiTesto("Confermi l'eliminazione? (s/n): ");
+    if (conferma != "s" && conferma != "S") {
+        std::cout << "Eliminazione annullata.\n";
+        return;
+    }
+    int numeroPolizze = 0;
+    EsitoEliminazioneCliente esito = crm.eliminaCliente(id, numeroPolizze);
+    if (esito == EsitoEliminazioneCliente::Eliminato) {
+        std::cout << "Cliente eliminato.\n";
+    } else if (esito == EsitoEliminazioneCliente::HaPolizze) {
+        std::cout << "Impossibile eliminare il cliente: ha " << numeroPolizze
+                  << " polizza/e collegata/e. Vanno prima risolte.\n";
+    } else {
+        std::cout << "Nessun cliente con ID " << id << ".\n";
+    }
+}
+
 void stampaMenu() {
     std::cout << "\n===== Assicurazioni Protetti e Sicuri - CRM =====\n";
     std::cout << " 1. Inserisci cliente\n";
@@ -152,7 +210,7 @@ void stampaMenu() {
     std::cout << " 4. Elenco clienti\n";
     std::cout << " 5. Elenco polizze\n";
     std::cout << " 6. Elenco sinistri\n";
-    std::cout << " 7. Cerca cliente per cognome\n";
+    std::cout << " 7. Cerca cliente per nome o cognome\n";
     std::cout << " 8. Polizze di un cliente\n";
     std::cout << " 9. Polizze per tipo\n";
     std::cout << "10. Polizze per stato\n";
@@ -165,6 +223,8 @@ void stampaMenu() {
     std::cout << "17. Report: totali\n";
     std::cout << "18. Esporta CSV (clienti, polizze, sinistri)\n";
     std::cout << "19. Importa CSV (clienti, polizze, sinistri)\n";
+    std::cout << "20. Modifica cliente\n";
+    std::cout << "21. Elimina cliente\n";
     std::cout << " 0. Esci\n";
 }
 
@@ -208,8 +268,8 @@ int main() {
             case 5: crm.stampaPolizze(); break;
             case 6: crm.stampaSinistri(); break;
             case 7: {
-                std::string cognome = leggiTesto("Cognome da cercare: ");
-                crm.cercaClientePerCognome(cognome);
+                std::string cognome = leggiTesto("Nome o cognome da cercare: ");
+                crm.cercaClientePerNomeOCognome(cognome);
                 break;
             }
             case 8: {
@@ -251,6 +311,12 @@ int main() {
                 crm.importaClienti("data/clienti.csv");
                 crm.importaPolizze("data/polizze.csv");
                 crm.importaSinistri("data/sinistri.csv");
+                break;
+            case 20:
+                modificaClienteDaMenu(crm);
+                break;
+            case 21:
+                eliminaClienteDaMenu(crm);
                 break;
             case 0: {
                 // Salvataggio automatico prima di uscire.

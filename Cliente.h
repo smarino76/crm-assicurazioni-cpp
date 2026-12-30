@@ -26,6 +26,12 @@ public:
     std::string getEmail() const;
     std::string getTelefono() const;
 
+    // Setter usati dalla modifica del cliente (ID e codice fiscale restano fissi).
+    void setNome(const std::string& nome);
+    void setCognome(const std::string& cognome);
+    void setEmail(const std::string& email);
+    void setTelefono(const std::string& telefono);
+
     // Stampa il cliente su una riga, in modo leggibile.
     void stampa() const;
 };

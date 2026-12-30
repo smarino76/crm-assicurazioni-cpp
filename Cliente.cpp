@@ -14,6 +14,11 @@ std::string Cliente::getCodiceFiscale() const { return codiceFiscale; }
 std::string Cliente::getEmail() const { return email; }
 std::string Cliente::getTelefono() const { return telefono; }
 
+void Cliente::setNome(const std::string& nome) { this->nome = nome; }
+void Cliente::setCognome(const std::string& cognome) { this->cognome = cognome; }
+void Cliente::setEmail(const std::string& email) { this->email = email; }
+void Cliente::setTelefono(const std::string& telefono) { this->telefono = telefono; }
+
 void Cliente::stampa() const {
     std::cout << "[" << id << "] " << cognome << " " << nome
               << " | CF: " << codiceFiscale

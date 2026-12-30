@@ -2,6 +2,8 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <algorithm>
+#include <cctype>
 #include <iomanip>
 
 CRM::CRM() {}
@@ -38,6 +40,42 @@ bool CRM::aggiungiPolizza(Polizza* polizza) {
     }
     polizze.push_back(polizza);
     return true;
+}
+
+const Cliente* CRM::trovaCliente(int id) const {
+    for (const Cliente& c : clienti) {
+        if (c.getId() == id) return &c;
+    }
+    return nullptr;
+}
+
+bool CRM::modificaCliente(int id, const std::string& nome, const std::string& cognome,
+                          const std::string& email, const std::string& telefono) {
+    for (Cliente& c : clienti) {
+        if (c.getId() == id) {
+            c.setNome(nome);
+            c.setCognome(cognome);
+            c.setEmail(email);
+            c.setTelefono(telefono);
+            return true;
+        }
+    }
+    return false;
+}
+
+EsitoEliminazioneCliente CRM::eliminaCliente(int id, int& numeroPolizze) {
+    numeroPolizze = 0;
+    auto it = std::find_if(clienti.begin(), clienti.end(),
+                           [id](const Cliente& c) { return c.getId() == id; });
+    if (it == clienti.end()) return EsitoEliminazioneCliente::NonEsiste;
+    for (const Polizza* polizza : polizze) {
+        if (polizza->getIdCliente() == id) ++numeroPolizze;
+    }
+    // Non si elimina un cliente con polizze collegate, per non lasciare
+    // polizze orfane: vanno prima risolte.
+    if (numeroPolizze > 0) return EsitoEliminazioneCliente::HaPolizze;
+    clienti.erase(it);
+    return EsitoEliminazioneCliente::Eliminato;
 }
 
 bool CRM::aggiungiSinistro(const Sinistro& sinistro) {
@@ -96,15 +134,29 @@ void CRM::stampaSinistri() const {
 
 // ---------------- Ricerca e filtri ----------------
 
-void CRM::cercaClientePerCognome(const std::string& cognome) const {
+namespace {
+// Converte una stringa in minuscolo per confronti senza distinzione
+// tra maiuscole e minuscole.
+std::string inMinuscolo(const std::string& testo) {
+    std::string risultato = testo;
+    std::transform(risultato.begin(), risultato.end(), risultato.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return risultato;
+}
+}  // namespace
+
+void CRM::cercaClientePerNomeOCognome(const std::string& testo) const {
+    std::string cercato = inMinuscolo(testo);
     bool trovato = false;
     for (const Cliente& c : clienti) {
-        if (c.getCognome() == cognome) {
+        if (inMinuscolo(c.getNome()) == cercato ||
+            inMinuscolo(c.getCognome()) == cercato) {
             c.stampa();
             trovato = true;
         }
     }
-    if (!trovato) std::cout << "Nessun cliente con cognome " << cognome << ".\n";
+    if (!trovato)
+        std::cout << "Nessun cliente trovato con nome o cognome '" << testo << "'.\n";
 }
 
 void CRM::polizzeDiCliente(int idCliente) const {
