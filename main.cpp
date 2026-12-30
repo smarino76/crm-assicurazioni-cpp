@@ -180,24 +180,26 @@ void inserisciPolizza(CRM& crm) {
     double premioBase = leggiImporto("Premio base annuo (euro): ");
     StatoPolizza stato = leggiStatoPolizza();
 
-    Polizza* polizza = nullptr;
+    std::unique_ptr<Polizza> polizza;
     if (tipo == "auto") {
         std::string targa = leggiTesto("Targa: ");
-        polizza = new PolizzaAuto(id, idCliente, inizio, fine, premioBase, stato, targa);
+        polizza = std::make_unique<PolizzaAuto>(id, idCliente, inizio, fine, premioBase, stato, targa);
     } else if (tipo == "casa") {
         std::string indirizzo = leggiTesto("Indirizzo immobile: ");
-        polizza = new PolizzaCasa(id, idCliente, inizio, fine, premioBase, stato, indirizzo);
+        polizza = std::make_unique<PolizzaCasa>(id, idCliente, inizio, fine, premioBase, stato, indirizzo);
     } else if (tipo == "vita") {
         std::string beneficiario = leggiTesto("Beneficiario: ");
-        polizza = new PolizzaVita(id, idCliente, inizio, fine, premioBase, stato, beneficiario);
+        polizza = std::make_unique<PolizzaVita>(id, idCliente, inizio, fine, premioBase, stato, beneficiario);
     } else {
         std::cout << "Errore: tipo non valido, usare auto, casa o vita.\n";
         return;
     }
 
-    if (crm.aggiungiPolizza(polizza)) {
+    // Il premio va letto prima di spostare la proprieta' nel CRM.
+    double premioCalcolato = polizza->calcolaPremio();
+    if (crm.aggiungiPolizza(std::move(polizza))) {
         std::cout << "Polizza inserita. Premio annuo calcolato: "
-                  << polizza->calcolaPremio() << " euro.\n";
+                  << premioCalcolato << " euro.\n";
     }
 }
 

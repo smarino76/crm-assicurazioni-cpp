@@ -21,7 +21,7 @@ Correzione per la riconsegna del progetto CRM C++ di ProfessionAI.
 - [x] Uso adeguato e motivato della STL (`std::vector`, `std::string`, stream di file, ecc.)
 - [x] OOP con incapsulamento, ereditarietà e polimorfismo
 - Memoria corretta:
-  - [ ] Usare preferibilmente gli smart pointer (`std::unique_ptr`) invece di `new`/`delete` manuali
+  - [x] Usare preferibilmente gli smart pointer (`std::unique_ptr`) invece di `new`/`delete` manuali
 - [x] Gestione robusta degli errori di input e di file
 - Consegne:
   - [x] Codice organizzato in più file `.h`/`.cpp`
@@ -47,5 +47,5 @@ Correzione per la riconsegna del progetto CRM C++ di ProfessionAI.
 - [x] Blocco 2 — CRUD completo dei clienti: modificare, eliminare e ricerca per nome o cognome senza distinguere maiuscole e minuscole. **Completato.**
 - [x] Blocco 3 — Appuntamento: nuova classe e gestione degli appuntamenti collegati a un cliente. **Completato.**
 - [x] Blocco 4 — Robustezza: validazione di input, date e CSV (errori senza terminare il programma). **Completato.**
-- [ ] Blocco 5 — `std::unique_ptr`: sostituire la gestione manuale della memoria delle polizze.
+- [x] Blocco 5 — `std::unique_ptr`: sostituire la gestione manuale della memoria delle polizze. **Completato.**
 - [ ] Blocco 6 — Chiusura: aggiornare README e relazione, compilare senza warning e provare la checklist completa dal menu.

@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <memory>
 #include "Cliente.h"
 #include "Polizza.h"
 #include "Sinistro.h"
@@ -11,10 +12,10 @@
 // Il gestore del CRM: contiene le collezioni di clienti, polizze e sinistri
 // e offre le operazioni richieste (inserimento, ricerca, report, CSV).
 //
-// Le polizze sono puntatori alla classe base Polizza: cosi' nella stessa
+// Le polizze sono std::unique_ptr alla classe base Polizza: cosi' nella stessa
 // collezione convivono PolizzaAuto, PolizzaCasa e PolizzaVita, e la chiamata
 // calcolaPremio() usa la versione giusta per ogni tipo (polimorfismo).
-// Le polizze sono create con new e liberate con delete nel distruttore.
+// Ogni unique_ptr e' il proprietario unico della polizza e la libera automaticamente.
 // Esito dell'eliminazione di un cliente, con motivo distinguibile.
 enum class EsitoEliminazioneCliente {
     Eliminato,
@@ -25,13 +26,12 @@ enum class EsitoEliminazioneCliente {
 class CRM {
 private:
     std::vector<Cliente> clienti;
-    std::vector<Polizza*> polizze;
+    std::vector<std::unique_ptr<Polizza>> polizze;
     std::vector<Sinistro> sinistri;
     std::vector<Appuntamento> appuntamenti;
 
 public:
     CRM();
-    ~CRM();
 
     // --- Inserimento (restituisce false e spiega l'errore se non va bene) ---
     bool aggiungiCliente(const Cliente& cliente);
@@ -43,7 +43,7 @@ public:
     // Elimina il cliente solo se non ha polizze collegate; in numeroPolizze
     // viene scritto quante polizze ha (0 se eliminato o inesistente).
     EsitoEliminazioneCliente eliminaCliente(int id, int& numeroPolizze, int& numeroAppuntamenti);
-    bool aggiungiPolizza(Polizza* polizza);   // il CRM diventa proprietario del puntatore
+    bool aggiungiPolizza(std::unique_ptr<Polizza> polizza);   // il CRM diventa proprietario del puntatore
     bool aggiungiSinistro(const Sinistro& sinistro);
     bool aggiungiAppuntamento(const Appuntamento& appuntamento);
 

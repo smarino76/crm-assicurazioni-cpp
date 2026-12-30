@@ -8,13 +8,6 @@
 
 CRM::CRM() {}
 
-CRM::~CRM() {
-    // Libero la memoria delle polizze create con new.
-    for (Polizza* p : polizze) {
-        delete p;
-    }
-}
-
 // ---------------- Inserimento ----------------
 
 bool CRM::aggiungiCliente(const Cliente& cliente) {
@@ -26,19 +19,17 @@ bool CRM::aggiungiCliente(const Cliente& cliente) {
     return true;
 }
 
-bool CRM::aggiungiPolizza(Polizza* polizza) {
+bool CRM::aggiungiPolizza(std::unique_ptr<Polizza> polizza) {
     if (esistePolizza(polizza->getId())) {
         std::cout << "Errore: esiste gia' una polizza con ID " << polizza->getId() << ".\n";
-        delete polizza;
         return false;
     }
     if (!esisteCliente(polizza->getIdCliente())) {
         std::cout << "Errore: il cliente " << polizza->getIdCliente()
                   << " non esiste, polizza non inserita.\n";
-        delete polizza;
         return false;
     }
-    polizze.push_back(polizza);
+    polizze.push_back(std::move(polizza));
     return true;
 }
 
@@ -69,7 +60,7 @@ EsitoEliminazioneCliente CRM::eliminaCliente(int id, int& numeroPolizze, int& nu
     auto it = std::find_if(clienti.begin(), clienti.end(),
                            [id](const Cliente& c) { return c.getId() == id; });
     if (it == clienti.end()) return EsitoEliminazioneCliente::NonEsiste;
-    for (const Polizza* polizza : polizze) {
+    for (const auto& polizza : polizze) {
         if (polizza->getIdCliente() == id) ++numeroPolizze;
     }
     for (const Appuntamento& appuntamento : appuntamenti) {
@@ -107,7 +98,7 @@ bool CRM::esisteCliente(int id) const {
 }
 
 bool CRM::esistePolizza(int id) const {
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         if (p->getId() == id) return true;
     }
     return false;
@@ -129,7 +120,7 @@ void CRM::stampaClienti() const {
 
 void CRM::stampaPolizze() const {
     if (polizze.empty()) { std::cout << "Nessuna polizza presente.\n"; return; }
-    for (Polizza* p : polizze) p->stampa();
+    for (const auto& p : polizze) p->stampa();
 }
 
 void CRM::stampaSinistri() const {
@@ -166,7 +157,7 @@ void CRM::cercaClientePerNomeOCognome(const std::string& testo) const {
 
 void CRM::polizzeDiCliente(int idCliente) const {
     bool trovato = false;
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         if (p->getIdCliente() == idCliente) {
             p->stampa();
             trovato = true;
@@ -177,7 +168,7 @@ void CRM::polizzeDiCliente(int idCliente) const {
 
 void CRM::polizzePerTipo(const std::string& tipo) const {
     bool trovato = false;
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         if (p->getTipo() == tipo) {
             p->stampa();
             trovato = true;
@@ -188,7 +179,7 @@ void CRM::polizzePerTipo(const std::string& tipo) const {
 
 void CRM::polizzePerStato(StatoPolizza stato) const {
     bool trovato = false;
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         if (p->getStato() == stato) {
             p->stampa();
             trovato = true;
@@ -202,7 +193,7 @@ void CRM::polizzeInScadenzaEntro(const std::string& dataLimite) const {
     // Le date sono in formato AAAA-MM-GG: il confronto tra stringhe
     // funziona come confronto tra date.
     bool trovato = false;
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         if (p->getStato() == StatoPolizza::Attiva && p->getDataFine() <= dataLimite) {
             p->stampa();
             trovato = true;
@@ -227,7 +218,7 @@ void CRM::sinistriPerStato(StatoSinistro stato) const {
 // ---------------- Modifica stato ----------------
 
 bool CRM::cambiaStatoPolizza(int id, StatoPolizza nuovoStato) {
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         if (p->getId() == id) {
             p->setStato(nuovoStato);
             std::cout << "Polizza " << id << " aggiornata: stato "
@@ -259,7 +250,7 @@ void CRM::reportClientiConPolizzeAttive() const {
     bool trovato = false;
     for (const Cliente& c : clienti) {
         int attive = 0;
-        for (Polizza* p : polizze) {
+        for (const auto& p : polizze) {
             if (p->getIdCliente() == c.getId() && p->getStato() == StatoPolizza::Attiva) {
                 attive++;
             }
@@ -290,7 +281,7 @@ void CRM::reportSinistriAperti() const {
 
 void CRM::reportTotali() const {
     double totalePremi = 0.0;
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         if (p->getStato() == StatoPolizza::Attiva) {
             totalePremi += p->calcolaPremio();
         }
@@ -371,7 +362,7 @@ bool CRM::esportaPolizze(const std::string& percorso) const {
         return false;
     }
     file << "id;id_cliente;tipo;data_inizio;data_fine;premio_base;stato;dettaglio\n";
-    for (Polizza* p : polizze) {
+    for (const auto& p : polizze) {
         file << p->getId() << ";" << p->getIdCliente() << ";" << p->getTipo() << ";"
              << p->getDataInizio() << ";" << p->getDataFine() << ";"
              << std::fixed << std::setprecision(2) << p->getPremioBase() << ";"
@@ -460,18 +451,18 @@ bool CRM::importaPolizze(const std::string& percorso) {
             int id = std::stoi(c[0]);
             int idCliente = std::stoi(c[1]);
             double premioBase = std::stod(c[5]);
-            Polizza* polizza = nullptr;
+            std::unique_ptr<Polizza> polizza;
             if (c[2] == "auto") {
-                polizza = new PolizzaAuto(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
+                polizza = std::make_unique<PolizzaAuto>(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
             } else if (c[2] == "casa") {
-                polizza = new PolizzaCasa(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
+                polizza = std::make_unique<PolizzaCasa>(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
             } else if (c[2] == "vita") {
-                polizza = new PolizzaVita(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
+                polizza = std::make_unique<PolizzaVita>(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
             } else {
                 std::cout << "Riga ignorata (tipo non valido): " << riga << "\n";
                 continue;
             }
-            if (aggiungiPolizza(polizza)) ++importate;
+            if (aggiungiPolizza(std::move(polizza))) ++importate;
         } catch (const std::exception&) {
             std::cout << "Riga ignorata (valore numerico non valido): " << riga << "\n";
         }
