@@ -6,6 +6,7 @@
 #include "Cliente.h"
 #include "Polizza.h"
 #include "Sinistro.h"
+#include "Appuntamento.h"
 
 // Il gestore del CRM: contiene le collezioni di clienti, polizze e sinistri
 // e offre le operazioni richieste (inserimento, ricerca, report, CSV).
@@ -18,7 +19,7 @@
 enum class EsitoEliminazioneCliente {
     Eliminato,
     NonEsiste,
-    HaPolizze
+    HaPolizzeOAppuntamenti
 };
 
 class CRM {
@@ -26,6 +27,7 @@ private:
     std::vector<Cliente> clienti;
     std::vector<Polizza*> polizze;
     std::vector<Sinistro> sinistri;
+    std::vector<Appuntamento> appuntamenti;
 
 public:
     CRM();
@@ -40,9 +42,10 @@ public:
                          const std::string& email, const std::string& telefono);
     // Elimina il cliente solo se non ha polizze collegate; in numeroPolizze
     // viene scritto quante polizze ha (0 se eliminato o inesistente).
-    EsitoEliminazioneCliente eliminaCliente(int id, int& numeroPolizze);
+    EsitoEliminazioneCliente eliminaCliente(int id, int& numeroPolizze, int& numeroAppuntamenti);
     bool aggiungiPolizza(Polizza* polizza);   // il CRM diventa proprietario del puntatore
     bool aggiungiSinistro(const Sinistro& sinistro);
+    bool aggiungiAppuntamento(const Appuntamento& appuntamento);
 
     // --- Esistenza ---
     bool esisteCliente(int id) const;
@@ -53,6 +56,8 @@ public:
     void stampaClienti() const;
     void stampaPolizze() const;
     void stampaSinistri() const;
+    void stampaAppuntamenti() const;
+    void appuntamentiDiCliente(int idCliente) const;
 
     // --- Ricerca e filtri ---
     // Ricerca per nome o cognome, senza distinguere maiuscole e minuscole.
@@ -76,9 +81,11 @@ public:
     bool esportaClienti(const std::string& percorso) const;
     bool esportaPolizze(const std::string& percorso) const;
     bool esportaSinistri(const std::string& percorso) const;
+    bool esportaAppuntamenti(const std::string& percorso) const;
     bool importaClienti(const std::string& percorso);
     bool importaPolizze(const std::string& percorso);
     bool importaSinistri(const std::string& percorso);
+    bool importaAppuntamenti(const std::string& percorso);
 };
 
 #endif

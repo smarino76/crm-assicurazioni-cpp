@@ -12,7 +12,7 @@ Correzione per la riconsegna del progetto CRM C++ di ProfessionAI.
   - [x] Cercare clienti per cognome (funzionamento attuale)
   - [x] Cercare clienti per nome o cognome senza distinguere maiuscole e minuscole
 - [x] Contratti/polizze collegati a un cliente
-- [ ] Appuntamenti con data, ora, descrizione e cliente associato
+- [x] Appuntamenti con data, ora, descrizione e cliente associato
 - Persistenza su file:
   - [x] Salvare e caricare i dati su file CSV
   - [x] Ricaricare automaticamente i dati all'avvio del programma (blocco 1)
@@ -45,7 +45,7 @@ Correzione per la riconsegna del progetto CRM C++ di ProfessionAI.
 
 - [x] Blocco 1 — Persistenza automatica: caricare i CSV all'avvio e salvarli all'uscita. **Completato.**
 - [x] Blocco 2 — CRUD completo dei clienti: modificare, eliminare e ricerca per nome o cognome senza distinguere maiuscole e minuscole. **Completato.**
-- [ ] Blocco 3 — Appuntamento: nuova classe e gestione degli appuntamenti collegati a un cliente.
+- [x] Blocco 3 — Appuntamento: nuova classe e gestione degli appuntamenti collegati a un cliente. **Completato.**
 - [ ] Blocco 4 — Robustezza: validazione di input, date e CSV (errori senza terminare il programma).
 - [ ] Blocco 5 — `std::unique_ptr`: sostituire la gestione manuale della memoria delle polizze.
 - [ ] Blocco 6 — Chiusura: aggiornare README e relazione, compilare senza warning e provare la checklist completa dal menu.

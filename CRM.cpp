@@ -63,17 +63,22 @@ bool CRM::modificaCliente(int id, const std::string& nome, const std::string& co
     return false;
 }
 
-EsitoEliminazioneCliente CRM::eliminaCliente(int id, int& numeroPolizze) {
+EsitoEliminazioneCliente CRM::eliminaCliente(int id, int& numeroPolizze, int& numeroAppuntamenti) {
     numeroPolizze = 0;
+    numeroAppuntamenti = 0;
     auto it = std::find_if(clienti.begin(), clienti.end(),
                            [id](const Cliente& c) { return c.getId() == id; });
     if (it == clienti.end()) return EsitoEliminazioneCliente::NonEsiste;
     for (const Polizza* polizza : polizze) {
         if (polizza->getIdCliente() == id) ++numeroPolizze;
     }
-    // Non si elimina un cliente con polizze collegate, per non lasciare
-    // polizze orfane: vanno prima risolte.
-    if (numeroPolizze > 0) return EsitoEliminazioneCliente::HaPolizze;
+    for (const Appuntamento& appuntamento : appuntamenti) {
+        if (appuntamento.getIdCliente() == id) ++numeroAppuntamenti;
+    }
+    // Non si elimina un cliente con polizze o appuntamenti collegati, per
+    // non lasciare dati orfani: vanno prima risolti.
+    if (numeroPolizze > 0 || numeroAppuntamenti > 0)
+        return EsitoEliminazioneCliente::HaPolizzeOAppuntamenti;
     clienti.erase(it);
     return EsitoEliminazioneCliente::Eliminato;
 }
@@ -306,6 +311,41 @@ void CRM::reportTotali() const {
 // Separatore ';' (punto e virgola): cosi' le virgole dentro le descrizioni
 // o gli indirizzi non rompono le colonne. Ogni file ha la riga di intestazione.
 
+bool CRM::aggiungiAppuntamento(const Appuntamento& appuntamento) {
+    for (const Appuntamento& a : appuntamenti) {
+        if (a.getId() == appuntamento.getId()) {
+            std::cout << "Errore: esiste gia' un appuntamento con ID " << appuntamento.getId() << ".\n";
+            return false;
+        }
+    }
+    if (!esisteCliente(appuntamento.getIdCliente())) {
+        std::cout << "Errore: nessun cliente con ID " << appuntamento.getIdCliente() << ".\n";
+        return false;
+    }
+    appuntamenti.push_back(appuntamento);
+    return true;
+}
+
+void CRM::stampaAppuntamenti() const {
+    if (appuntamenti.empty()) {
+        std::cout << "Nessun appuntamento registrato.\n";
+        return;
+    }
+    for (const Appuntamento& a : appuntamenti) a.stampa();
+}
+
+void CRM::appuntamentiDiCliente(int idCliente) const {
+    bool trovato = false;
+    for (const Appuntamento& a : appuntamenti) {
+        if (a.getIdCliente() == idCliente) {
+            a.stampa();
+            trovato = true;
+        }
+    }
+    if (!trovato)
+        std::cout << "Nessun appuntamento per il cliente " << idCliente << ".\n";
+}
+
 bool CRM::esportaClienti(const std::string& percorso) const {
     std::ofstream file(percorso);
     if (!file) {
@@ -458,5 +498,37 @@ bool CRM::importaSinistri(const std::string& percorso) {
         if (aggiungiSinistro(sinistro)) importati++;
     }
     std::cout << "Importati " << importati << " sinistri da " << percorso << ".\n";
+    return true;
+}
+
+bool CRM::esportaAppuntamenti(const std::string& percorso) const {
+    std::ofstream file(percorso);
+    if (!file) return false;
+    file << "id;id_cliente;data;ora;descrizione\n";
+    for (const Appuntamento& a : appuntamenti) {
+        file << a.getId() << ';' << a.getIdCliente() << ';' << a.getData() << ';'
+             << a.getOra() << ';' << a.getDescrizione() << "\n";
+    }
+    std::cout << "Esportati " << appuntamenti.size() << " appuntamenti in " << percorso << ".\n";
+    return true;
+}
+
+bool CRM::importaAppuntamenti(const std::string& percorso) {
+    std::ifstream file(percorso);
+    if (!file) return false;
+    std::string riga;
+    std::getline(file, riga);  // intestazione
+    int importati = 0;
+    while (std::getline(file, riga)) {
+        if (riga.empty()) continue;
+        std::vector<std::string> campi = dividiRiga(riga);
+        if (campi.size() != 5) {
+            std::cout << "Riga appuntamento ignorata (campi errati): " << riga << "\n";
+            continue;
+        }
+        Appuntamento a(std::stoi(campi[0]), std::stoi(campi[1]), campi[2], campi[3], campi[4]);
+        if (aggiungiAppuntamento(a)) ++importati;
+    }
+    std::cout << "Importati " << importati << " appuntamenti da " << percorso << ".\n";
     return true;
 }

@@ -191,15 +191,27 @@ void eliminaClienteDaMenu(CRM& crm) {
         return;
     }
     int numeroPolizze = 0;
-    EsitoEliminazioneCliente esito = crm.eliminaCliente(id, numeroPolizze);
+    int numeroAppuntamenti = 0;
+    EsitoEliminazioneCliente esito = crm.eliminaCliente(id, numeroPolizze, numeroAppuntamenti);
     if (esito == EsitoEliminazioneCliente::Eliminato) {
         std::cout << "Cliente eliminato.\n";
-    } else if (esito == EsitoEliminazioneCliente::HaPolizze) {
+    } else if (esito == EsitoEliminazioneCliente::HaPolizzeOAppuntamenti) {
         std::cout << "Impossibile eliminare il cliente: ha " << numeroPolizze
-                  << " polizza/e collegata/e. Vanno prima risolte.\n";
+                  << " polizza/e e " << numeroAppuntamenti
+                  << " appuntamento/i collegati. Vanno prima risolti.\n";
     } else {
         std::cout << "Nessun cliente con ID " << id << ".\n";
     }
+}
+
+void inserisciAppuntamento(CRM& crm) {
+    int id = leggiIntero("ID appuntamento: ");
+    int idCliente = leggiIntero("ID cliente: ");
+    std::string data = leggiData("Data (AAAA-MM-GG): ");
+    std::string ora = leggiTesto("Ora (HH:MM): ");
+    std::string descrizione = leggiTesto("Descrizione: ");
+    if (crm.aggiungiAppuntamento(Appuntamento(id, idCliente, data, ora, descrizione)))
+        std::cout << "Appuntamento inserito.\n";
 }
 
 void stampaMenu() {
@@ -225,6 +237,9 @@ void stampaMenu() {
     std::cout << "19. Importa CSV (clienti, polizze, sinistri)\n";
     std::cout << "20. Modifica cliente\n";
     std::cout << "21. Elimina cliente\n";
+    std::cout << "22. Inserisci appuntamento\n";
+    std::cout << "23. Elenco appuntamenti\n";
+    std::cout << "24. Appuntamenti di un cliente\n";
     std::cout << " 0. Esci\n";
 }
 
@@ -251,6 +266,13 @@ int main() {
     } else {
         std::cout << "Avviso: impossibile aprire data/sinistri.csv; "
                      "si continua senza i sinistri salvati.\n";
+    }
+
+    if (crm.importaAppuntamenti("data/appuntamenti.csv")) {
+        std::cout << "Appuntamenti caricati da data/appuntamenti.csv.\n";
+    } else {
+        std::cout << "Avviso: impossibile aprire data/appuntamenti.csv; "
+                     "si continua senza gli appuntamenti salvati.\n";
     }
 
     int scelta = -1;
@@ -306,11 +328,13 @@ int main() {
                 crm.esportaClienti("data/clienti.csv");
                 crm.esportaPolizze("data/polizze.csv");
                 crm.esportaSinistri("data/sinistri.csv");
+                crm.esportaAppuntamenti("data/appuntamenti.csv");
                 break;
             case 19:
                 crm.importaClienti("data/clienti.csv");
                 crm.importaPolizze("data/polizze.csv");
                 crm.importaSinistri("data/sinistri.csv");
+                crm.importaAppuntamenti("data/appuntamenti.csv");
                 break;
             case 20:
                 modificaClienteDaMenu(crm);
@@ -318,14 +342,26 @@ int main() {
             case 21:
                 eliminaClienteDaMenu(crm);
                 break;
+            case 22:
+                inserisciAppuntamento(crm);
+                break;
+            case 23:
+                crm.stampaAppuntamenti();
+                break;
+            case 24: {
+                int idCliente = leggiIntero("ID cliente: ");
+                crm.appuntamentiDiCliente(idCliente);
+                break;
+            }
             case 0: {
                 // Salvataggio automatico prima di uscire.
                 bool okClienti = crm.esportaClienti("data/clienti.csv");
                 bool okPolizze = crm.esportaPolizze("data/polizze.csv");
                 bool okSinistri = crm.esportaSinistri("data/sinistri.csv");
-                if (okClienti && okPolizze && okSinistri) {
+                bool okAppuntamenti = crm.esportaAppuntamenti("data/appuntamenti.csv");
+                if (okClienti && okPolizze && okSinistri && okAppuntamenti) {
                     std::cout << "Dati salvati in data/clienti.csv, "
-                                 "data/polizze.csv e data/sinistri.csv.\n";
+                                 "data/polizze.csv, data/sinistri.csv e data/appuntamenti.csv.\n";
                 } else {
                     if (!okClienti)
                         std::cout << "Errore: impossibile salvare data/clienti.csv.\n";
@@ -333,6 +369,8 @@ int main() {
                         std::cout << "Errore: impossibile salvare data/polizze.csv.\n";
                     if (!okSinistri)
                         std::cout << "Errore: impossibile salvare data/sinistri.csv.\n";
+                    if (!okAppuntamenti)
+                        std::cout << "Errore: impossibile salvare data/appuntamenti.csv.\n";
                 }
                 std::cout << "Arrivederci.\n";
                 break;
