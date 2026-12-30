@@ -6,23 +6,45 @@
 
 #include <iostream>
 #include <string>
+#include <cstdlib>
+#include <cctype>
 #include <limits>
 #include "CRM.h"
 
 // ---------- Lettura input con controlli ----------
 
 // Legge un intero: se l'utente scrive altro, chiede di nuovo.
+// Fine dell'input (EOF): messaggio chiaro e chiusura ordinata,
+// senza cicli infiniti in attesa di dati che non arriveranno.
+[[noreturn]] void terminaPerFineInput() {
+    std::cout << "\nFine dell'input: chiusura del programma.\n";
+    std::exit(0);
+}
+
+// Rimuove gli spazi all'inizio e alla fine del testo letto.
+std::string rimuoviSpazi(const std::string& testo) {
+    std::size_t inizio = 0;
+    while (inizio < testo.size() && std::isspace(static_cast<unsigned char>(testo[inizio])))
+        ++inizio;
+    std::size_t fine = testo.size();
+    while (fine > inizio && std::isspace(static_cast<unsigned char>(testo[fine - 1])))
+        --fine;
+    return testo.substr(inizio, fine - inizio);
+}
+
 int leggiIntero(const std::string& messaggio) {
     int valore;
     while (true) {
         std::cout << messaggio;
         if (std::cin >> valore) {
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cin.ignore(10000, '\n');
             return valore;
         }
-        std::cout << "Errore: inserire un numero intero.\n";
+        if (std::cin.eof()) terminaPerFineInput();
+        std::cout << "Valore non valido, inserisci un numero intero.\n";
         std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cin.ignore(10000, '\n');
+        if (std::cin.eof()) terminaPerFineInput();
     }
 }
 
@@ -31,13 +53,15 @@ double leggiImporto(const std::string& messaggio) {
     double valore;
     while (true) {
         std::cout << messaggio;
-        if (std::cin >> valore && valore >= 0) {
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        if (std::cin >> valore) {
+            std::cin.ignore(10000, '\n');
             return valore;
         }
-        std::cout << "Errore: inserire un importo valido (numero >= 0).\n";
+        if (std::cin.eof()) terminaPerFineInput();
+        std::cout << "Valore non valido, inserisci un numero (es. 250.50).\n";
         std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cin.ignore(10000, '\n');
+        if (std::cin.eof()) terminaPerFineInput();
     }
 }
 
@@ -46,20 +70,65 @@ std::string leggiTesto(const std::string& messaggio) {
     std::string testo;
     while (true) {
         std::cout << messaggio;
-        std::getline(std::cin, testo);
-        if (!testo.empty()) return testo;
-        std::cout << "Errore: il campo non puo' essere vuoto.\n";
+        if (!std::getline(std::cin, testo)) terminaPerFineInput();
+        testo = rimuoviSpazi(testo);
+        if (testo.empty()) {
+            std::cout << "Il campo non puo' essere vuoto.\n";
+            continue;
+        }
+        if (testo.find(';') != std::string::npos) {
+            std::cout << "Il carattere ';' non e' consentito (separatore CSV).\n";
+            continue;
+        }
+        return testo;
     }
 }
 
 // Legge una data in formato AAAA-MM-GG (controllo semplice di formato).
+// Verifica formato AAAA-MM-GG e data reale di calendario
+// (giorni per mese e anni bisestili inclusi).
+bool dataValida(const std::string& data) {
+    if (data.size() != 10 || data[4] != '-' || data[7] != '-') return false;
+    for (std::size_t i = 0; i < data.size(); ++i) {
+        if (i == 4 || i == 7) continue;
+        if (!std::isdigit(static_cast<unsigned char>(data[i]))) return false;
+    }
+    int anno = std::stoi(data.substr(0, 4));
+    int mese = std::stoi(data.substr(5, 2));
+    int giorno = std::stoi(data.substr(8, 2));
+    if (mese < 1 || mese > 12 || giorno < 1) return false;
+    static const int giorniPerMese[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    int massimo = giorniPerMese[mese - 1];
+    bool bisestile = (anno % 4 == 0 && anno % 100 != 0) || (anno % 400 == 0);
+    if (mese == 2 && bisestile) massimo = 29;
+    return giorno <= massimo;
+}
+
 std::string leggiData(const std::string& messaggio) {
     while (true) {
         std::string data = leggiTesto(messaggio);
-        if (data.size() == 10 && data[4] == '-' && data[7] == '-') {
-            return data;
-        }
-        std::cout << "Errore: formato data non valido, usare AAAA-MM-GG (es. 2026-01-15).\n";
+        if (dataValida(data)) return data;
+        std::cout << "Data non valida, usa il formato AAAA-MM-GG con una data reale.\n";
+    }
+}
+
+// Verifica il formato HH:MM con ora 00-23 e minuti 00-59.
+bool oraValida(const std::string& ora) {
+    if (ora.size() != 5 || ora[2] != ':') return false;
+    for (std::size_t i = 0; i < ora.size(); ++i) {
+        if (i == 2) continue;
+        if (!std::isdigit(static_cast<unsigned char>(ora[i]))) return false;
+    }
+    int ore = std::stoi(ora.substr(0, 2));
+    int minuti = std::stoi(ora.substr(3, 2));
+    return ore >= 0 && ore <= 23 && minuti >= 0 && minuti <= 59;
+}
+
+std::string leggiOra(const std::string& messaggio) {
+    while (true) {
+        std::string ora = leggiTesto(messaggio);
+        if (oraValida(ora)) return ora;
+        std::cout << "Ora non valida, usa il formato HH:MM (00:00-23:59).\n";
     }
 }
 
@@ -147,10 +216,18 @@ void inserisciSinistro(CRM& crm) {
 // Legge un nuovo valore per un campo: se l'utente lascia vuoto,
 // viene mantenuto il valore attuale mostrato tra parentesi quadre.
 std::string leggiValoreOpzionale(const std::string& campo, const std::string& attuale) {
-    std::string testo;
-    std::cout << campo << " [" << attuale << "]: ";
-    std::getline(std::cin, testo);
-    return testo.empty() ? attuale : testo;
+    while (true) {
+        std::string testo;
+        std::cout << campo << " [" << attuale << "]: ";
+        if (!std::getline(std::cin, testo)) terminaPerFineInput();
+        testo = rimuoviSpazi(testo);
+        if (testo.empty()) return attuale;
+        if (testo.find(';') != std::string::npos) {
+            std::cout << "Il carattere ';' non e' consentito (separatore CSV).\n";
+            continue;
+        }
+        return testo;
+    }
 }
 
 void modificaClienteDaMenu(CRM& crm) {
@@ -208,7 +285,7 @@ void inserisciAppuntamento(CRM& crm) {
     int id = leggiIntero("ID appuntamento: ");
     int idCliente = leggiIntero("ID cliente: ");
     std::string data = leggiData("Data (AAAA-MM-GG): ");
-    std::string ora = leggiTesto("Ora (HH:MM): ");
+    std::string ora = leggiOra("Ora (HH:MM): ");
     std::string descrizione = leggiTesto("Descrizione: ");
     if (crm.aggiungiAppuntamento(Appuntamento(id, idCliente, data, ora, descrizione)))
         std::cout << "Appuntamento inserito.\n";

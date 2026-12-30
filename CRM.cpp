@@ -358,6 +358,8 @@ bool CRM::esportaClienti(const std::string& percorso) const {
              << c.getCodiceFiscale() << ";" << c.getEmail() << ";"
              << c.getTelefono() << "\n";
     }
+    file.flush();
+    if (!file) return false;
     std::cout << "Esportati " << clienti.size() << " clienti in " << percorso << ".\n";
     return true;
 }
@@ -376,6 +378,8 @@ bool CRM::esportaPolizze(const std::string& percorso) const {
              << statoPolizzaToString(p->getStato()) << ";"
              << p->getDettaglio() << "\n";
     }
+    file.flush();
+    if (!file) return false;
     std::cout << "Esportate " << polizze.size() << " polizze in " << percorso << ".\n";
     return true;
 }
@@ -393,6 +397,8 @@ bool CRM::esportaSinistri(const std::string& percorso) const {
              << std::fixed << std::setprecision(2) << s.getImportoRichiesto() << ";"
              << statoSinistroToString(s.getStato()) << "\n";
     }
+    file.flush();
+    if (!file) return false;
     std::cout << "Esportati " << sinistri.size() << " sinistri in " << percorso << ".\n";
     return true;
 }
@@ -410,12 +416,9 @@ static std::vector<std::string> dividiRiga(const std::string& riga) {
 
 bool CRM::importaClienti(const std::string& percorso) {
     std::ifstream file(percorso);
-    if (!file) {
-        std::cout << "Errore: impossibile aprire il file " << percorso << ".\n";
-        return false;
-    }
+    if (!file) return false;
     std::string riga;
-    std::getline(file, riga);  // salto l'intestazione
+    std::getline(file, riga);
     int importati = 0;
     while (std::getline(file, riga)) {
         if (riga.empty()) continue;
@@ -424,8 +427,12 @@ bool CRM::importaClienti(const std::string& percorso) {
             std::cout << "Riga ignorata (campi errati): " << riga << "\n";
             continue;
         }
-        Cliente cliente(std::stoi(c[0]), c[1], c[2], c[3], c[4], c[5]);
-        if (aggiungiCliente(cliente)) importati++;
+        try {
+            Cliente cliente(std::stoi(c[0]), c[1], c[2], c[3], c[4], c[5]);
+            if (aggiungiCliente(cliente)) ++importati;
+        } catch (const std::exception&) {
+            std::cout << "Riga ignorata (valore numerico non valido): " << riga << "\n";
+        }
     }
     std::cout << "Importati " << importati << " clienti da " << percorso << ".\n";
     return true;
@@ -433,12 +440,9 @@ bool CRM::importaClienti(const std::string& percorso) {
 
 bool CRM::importaPolizze(const std::string& percorso) {
     std::ifstream file(percorso);
-    if (!file) {
-        std::cout << "Errore: impossibile aprire il file " << percorso << ".\n";
-        return false;
-    }
+    if (!file) return false;
     std::string riga;
-    std::getline(file, riga);  // salto l'intestazione
+    std::getline(file, riga);
     int importate = 0;
     while (std::getline(file, riga)) {
         if (riga.empty()) continue;
@@ -452,21 +456,25 @@ bool CRM::importaPolizze(const std::string& percorso) {
             std::cout << "Riga ignorata (stato non valido): " << riga << "\n";
             continue;
         }
-        int id = std::stoi(c[0]);
-        int idCliente = std::stoi(c[1]);
-        double premioBase = std::stod(c[5]);
-        Polizza* polizza = nullptr;
-        if (c[2] == "auto") {
-            polizza = new PolizzaAuto(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
-        } else if (c[2] == "casa") {
-            polizza = new PolizzaCasa(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
-        } else if (c[2] == "vita") {
-            polizza = new PolizzaVita(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
-        } else {
-            std::cout << "Riga ignorata (tipo non valido): " << riga << "\n";
-            continue;
+        try {
+            int id = std::stoi(c[0]);
+            int idCliente = std::stoi(c[1]);
+            double premioBase = std::stod(c[5]);
+            Polizza* polizza = nullptr;
+            if (c[2] == "auto") {
+                polizza = new PolizzaAuto(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
+            } else if (c[2] == "casa") {
+                polizza = new PolizzaCasa(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
+            } else if (c[2] == "vita") {
+                polizza = new PolizzaVita(id, idCliente, c[3], c[4], premioBase, stato, c[7]);
+            } else {
+                std::cout << "Riga ignorata (tipo non valido): " << riga << "\n";
+                continue;
+            }
+            if (aggiungiPolizza(polizza)) ++importate;
+        } catch (const std::exception&) {
+            std::cout << "Riga ignorata (valore numerico non valido): " << riga << "\n";
         }
-        if (aggiungiPolizza(polizza)) importate++;
     }
     std::cout << "Importate " << importate << " polizze da " << percorso << ".\n";
     return true;
@@ -474,12 +482,9 @@ bool CRM::importaPolizze(const std::string& percorso) {
 
 bool CRM::importaSinistri(const std::string& percorso) {
     std::ifstream file(percorso);
-    if (!file) {
-        std::cout << "Errore: impossibile aprire il file " << percorso << ".\n";
-        return false;
-    }
+    if (!file) return false;
     std::string riga;
-    std::getline(file, riga);  // salto l'intestazione
+    std::getline(file, riga);
     int importati = 0;
     while (std::getline(file, riga)) {
         if (riga.empty()) continue;
@@ -493,9 +498,13 @@ bool CRM::importaSinistri(const std::string& percorso) {
             std::cout << "Riga ignorata (stato non valido): " << riga << "\n";
             continue;
         }
-        Sinistro sinistro(std::stoi(c[0]), std::stoi(c[1]), c[2], c[3],
-                          std::stod(c[4]), stato);
-        if (aggiungiSinistro(sinistro)) importati++;
+        try {
+            Sinistro sinistro(std::stoi(c[0]), std::stoi(c[1]), c[2], c[3],
+                              std::stod(c[4]), stato);
+            if (aggiungiSinistro(sinistro)) ++importati;
+        } catch (const std::exception&) {
+            std::cout << "Riga ignorata (valore numerico non valido): " << riga << "\n";
+        }
     }
     std::cout << "Importati " << importati << " sinistri da " << percorso << ".\n";
     return true;
@@ -509,6 +518,8 @@ bool CRM::esportaAppuntamenti(const std::string& percorso) const {
         file << a.getId() << ';' << a.getIdCliente() << ';' << a.getData() << ';'
              << a.getOra() << ';' << a.getDescrizione() << "\n";
     }
+    file.flush();
+    if (!file) return false;
     std::cout << "Esportati " << appuntamenti.size() << " appuntamenti in " << percorso << ".\n";
     return true;
 }
@@ -526,8 +537,12 @@ bool CRM::importaAppuntamenti(const std::string& percorso) {
             std::cout << "Riga appuntamento ignorata (campi errati): " << riga << "\n";
             continue;
         }
-        Appuntamento a(std::stoi(campi[0]), std::stoi(campi[1]), campi[2], campi[3], campi[4]);
-        if (aggiungiAppuntamento(a)) ++importati;
+        try {
+            Appuntamento a(std::stoi(campi[0]), std::stoi(campi[1]), campi[2], campi[3], campi[4]);
+            if (aggiungiAppuntamento(a)) ++importati;
+        } catch (const std::exception&) {
+            std::cout << "Riga ignorata (valore numerico non valido): " << riga << "\n";
+        }
     }
     std::cout << "Importati " << importati << " appuntamenti da " << percorso << ".\n";
     return true;
